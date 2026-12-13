@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="apple-mobile-web-app-capable" content="yes">  <title>Estudos Offline</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M24 18l22 14-22 14z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="lateral" id="lateral">
+      <div class="marca">
+        <span class="marca-icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></span>
+        <span>Estudos Offline</span>
+      </div>
+      <nav class="nav">
+        <a href="#/inicio" data-rota="inicio"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</a>
+        <a href="#/cursos" data-rota="cursos"><svg viewBox="0 0 24 24"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/></svg>Cursos</a>
+        <a href="#/metas" data-rota="metas"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M9 3v5M15 3v5"/></svg>Metas</a>
+        <a href="#/revisoes" data-rota="revisoes"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>Revisões<span class="badge" id="badgeRev"></span></a>
+        <a href="#/desempenho" data-rota="desempenho"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Desempenho</a>
+        <a href="#/simulados" data-rota="simulados"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Simulados</a>
+        <a href="#/rotina" data-rota="rotina"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h2M11 9h2M15 9h2M7 13h2M11 13h2M15 13h2"/></svg>Rotina</a>
+        <a href="#/redacao" data-rota="redacao"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>Redação</a>
+        <a href="#/taf" data-rota="taf"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 3 2v4M10 15l1-5 4 3 3-1M8 9l3-1"/></svg>TAF</a>
+        <a href="#/edital" data-rota="edital"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Edital</a>
+        <a href="#/busca" data-rota="busca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Buscar</a>
+      </nav>
+      <div class="lateral-rodape">
+        <button class="botao-fantasma" id="btnTema" title="Alternar tema claro/escuro">◐ Tema</button>
+        <span class="salvo" id="statusSalvo"></span>
+      </div>
+    </aside>
+    <main class="conteudo" id="app"><div class="carregando">Carregando…</div></main>
+  </div>
+  <button class="menu-movel" id="menuMovel" aria-label="Menu">☰</button>
+  <script src="config.js"></script>
+  <script src="nuvem.js"></script>
+  <script src="app.js"></script>
+  <script src="pacote1.js"></script>
+  <script src="pacote2.js"></script>
+  <script src="pacote3.js"></script>
+</body>
+</html>
