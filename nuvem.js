@@ -54,6 +54,7 @@
           if (r.error) { telaLogin('Login cancelado ou recusado. Tente de novo.'); return; }
           token = r.access_token; expira = Date.now() + (Number(r.expires_in) || 3600) * 1000 - 60000;
           try { sessionStorage.setItem('estudos.tk', JSON.stringify({ token, expira })); } catch { }
+          enviaTokenSW();
           const fila = esperando; esperando = []; fila.forEach(f => f());
           if (!raizId) iniciaDados();
         },
@@ -67,6 +68,23 @@
     return token;
   }
   window.tokenNuvem = () => token;
+
+  /* ---------- service worker: streaming dos vídeos/PDFs com o login no cabeçalho ---------- */
+  function enviaTokenSW() { navigator.serviceWorker?.controller?.postMessage({ token }); }
+  async function registraSW() {
+    if (!('serviceWorker' in navigator)) throw new Error('Este navegador não suporta o modo online.');
+    navigator.serviceWorker.addEventListener('message', async e => {
+      if (!e.data?.pedeToken) return;
+      await garanteToken();
+      e.ports[0]?.postMessage({ token });
+    });
+    await navigator.serviceWorker.register('sw.js?v=1', { scope: './' });
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {   // primeira visita: o SW só controla a página após recarregar
+      await new Promise(res => { navigator.serviceWorker.addEventListener('controllerchange', res, { once: true }); setTimeout(res, 3000); });
+      if (!navigator.serviceWorker.controller) { location.reload(); await new Promise(() => { }); }
+    }
+  }
 
   /* ---------- Drive API ---------- */
   async function api(url, opts = {}, tentativa = 0) {
@@ -132,23 +150,36 @@
   }
   window.atualizaIndiceNuvem = () => { localStorage.removeItem(CHAVE_IDX); location.reload(); };
 
-  /* ---------- mídia: URL direta com token (tocável pelo player nativo) ---------- */
+  /* ---------- mídia: “__drive/<id>” é atendido pelo service worker (sw.js), em streaming ---------- */
   window.urlMidia = (rel) => {
     const id = indice[rel];
     if (!id) return 'about:blank#nao-encontrado';
-    return `${API}/files/${id}?alt=media&access_token=${encodeURIComponent(token)}`;
+    return `__drive/${id}`;
   };
-  // vídeo falhou: renova o token e tenta de novo; se falhar de novo, baixa o vídeo inteiro (plano B p/ iPhone)
+  const ehDrive = v => v instanceof HTMLVideoElement && /\/__drive\/[\w-]+/.test(v.src);
+  // diagnóstico: tempo até o vídeo ficar pronto (aparece no console, F12)
+  ['loadstart', 'loadedmetadata', 'canplay', 'stalled'].forEach(nome => document.addEventListener(nome, e => {
+    const v = e.target; if (!ehDrive(v)) return;
+    if (nome === 'loadstart') v._t0 = performance.now();
+    console.info(`[nuvem] ${nome} +${Math.round(performance.now() - (v._t0 || 0))} ms`);
+  }, true));
+  // vídeo falhou: confere o acesso; renova o login só se o Google recusar; plano B = baixar inteiro
   document.addEventListener('error', async ev => {
     const v = ev.target;
-    if (!(v instanceof HTMLVideoElement) || !v.src.startsWith(API)) return;
+    if (!ehDrive(v)) return;
     const t = v.currentTime || 0;
     v.dataset.falhas = String(Number(v.dataset.falhas || 0) + 1);
-    const id = (v.src.match(/files\/([^?]+)/) || [])[1];
+    const id = v.src.match(/__drive\/([\w-]+)/)[1];
+    let status = 0;
+    try {
+      const r = await fetchOriginal(`${API}/files/${id}?alt=media`, { headers: { Authorization: 'Bearer ' + token, Range: 'bytes=0-1' } });
+      status = r.status;
+      console.warn('[nuvem] vídeo falhou', { erro: v.error?.code, msg: v.error?.message, status, corpo: r.ok ? '' : (await r.text()).slice(0, 300) });
+    } catch (e) { console.warn('[nuvem] vídeo falhou; teste de acesso também falhou', e); }
     if (Number(v.dataset.falhas) === 1) {
-      expira = Math.min(expira, Date.now() + 1000);
-      await garanteToken();
-      v.src = `${API}/files/${id}?alt=media&access_token=${encodeURIComponent(token)}`;
+      if (status === 401) { expira = 0; await garanteToken(); }
+      enviaTokenSW();
+      v.src = `__drive/${id}?r=${Date.now()}`;
       v.addEventListener('loadedmetadata', () => { if (t) v.currentTime = t; }, { once: true });
       return;
     }
@@ -208,7 +239,8 @@
   (async () => {
     if (!CFG.clientId) { tela('<h1>Falta configurar</h1><p class="sub">O arquivo <b>config.js</b> ainda não tem o Client ID do Google.</p>'); return; }
     try { const s = JSON.parse(sessionStorage.getItem('estudos.tk') || 'null'); if (s && Date.now() < s.expira) { token = s.token; expira = s.expira; } } catch { }
+    try { await registraSW(); } catch (e) { tela(`<h1>Não deu para iniciar</h1><p class="sub">${e.message}</p>`); return; }
     try { await carregaGIS(); } catch (e) { tela(`<h1>Sem conexão</h1><p class="sub">${e.message}</p>`); return; }
-    if (token) iniciaDados(); else telaLogin();
+    if (token) { enviaTokenSW(); iniciaDados(); } else telaLogin();
   })();
 })();
